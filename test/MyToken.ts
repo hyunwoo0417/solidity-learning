@@ -67,4 +67,56 @@ describe("My Token", () => {
         ).to.be.revertedWith("insufficient balance");
     });
   });
+
+  describe("TransferFrom", () => {
+    it("should emit Approval event", async () => {
+        const signer1 = signers[1];
+        await expect(myTokenC.approve(signer1.address, hre.ethers.parseUnits("30", decimals))
+        ).to.emit(myTokenC, "Approval").withArgs(
+        signer1.address, hre.ethers.parseUnits("30", decimals));
+    });
+    it("should be reverted with insufficient allowance error", async () => {
+        const signer0 = signers[0];
+        const signer1 = signers[1];
+        await expect(myTokenC.connect(signer1).transferFrom(
+        signer0.address, signer1.address, hre.ethers.parseUnits("10", decimals))
+        ).to.be.revertedWith("insufficient allowance");
+
+        console.log(await myTokenC.balanceOf(signer0.address));
+        console.log(await myTokenC.balanceOf(signer1.address));
+
+
+    });
+
+    it("test case", async () => {
+        const signer0 = signers[0];
+        const signer1 = signers[1];
+
+        const amount = hre.ethers.parseUnits("10", decimals);
+
+        console.log("=== before ===");
+        console.log("signer0:", await myTokenC.balanceOf(signer0.address));
+        console.log("signer1:", await myTokenC.balanceOf(signer1.address));
+
+        await myTokenC.connect(signer0).approve(
+            signer1.address,
+            amount
+        );
+
+        console.log("approved:", amount.toString());
+
+        await myTokenC.connect(signer1).transferFrom(
+            signer0.address,
+            signer1.address,
+            amount
+        );
+
+        console.log("=== after ===");
+        console.log("signer0:", await myTokenC.balanceOf(signer0.address));
+        console.log("signer1:", await myTokenC.balanceOf(signer1.address));
+
+        expect(await myTokenC.balanceOf(signer1.address)
+        ).to.equal(amount);
+    });
+  });
 });
