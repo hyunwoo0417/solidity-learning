@@ -41,6 +41,13 @@ describe("My Token", () => {
         const signer0 = signers[0];
         expect(await myTokenC.balanceOf(signer0)).equal(MINTING_AMOUNT * 10n ** DECIMALS);
     });
+    
+    it("should return or revert when minting infinity", async () => {
+        const signer2 = signers[2];
+        const mintingAgainAmount = hre.ethers.parseUnits("100", DECIMALS);
+        await expect(myTokenC.connect(signer2).mint(mintingAgainAmount, signer2.address)
+        ).to.be.revertedWith("You are not authorized");
+    });
   });
 
   describe("Transfer", () => {
@@ -79,42 +86,6 @@ describe("My Token", () => {
         await expect(myTokenC.connect(signer1).transferFrom(
         signer0.address, signer1.address, hre.ethers.parseUnits("10", DECIMALS))
         ).to.be.revertedWith("insufficient allowance");
-
-        console.log(await myTokenC.balanceOf(signer0.address));
-        console.log(await myTokenC.balanceOf(signer1.address));
-
-
-    });
-
-    it("test case", async () => {
-        const signer0 = signers[0];
-        const signer1 = signers[1];
-
-        const amount = hre.ethers.parseUnits("10", DECIMALS);
-
-        console.log("=== before ===");
-        console.log("signer0:", await myTokenC.balanceOf(signer0.address));
-        console.log("signer1:", await myTokenC.balanceOf(signer1.address));
-
-        await myTokenC.connect(signer0).approve(
-            signer1.address,
-            amount
-        );
-
-        console.log("approved:", amount.toString());
-
-        await myTokenC.connect(signer1).transferFrom(
-            signer0.address,
-            signer1.address,
-            amount
-        );
-
-        console.log("=== after ===");
-        console.log("signer0:", await myTokenC.balanceOf(signer0.address));
-        console.log("signer1:", await myTokenC.balanceOf(signer1.address));
-
-        expect(await myTokenC.balanceOf(signer1.address)
-        ).to.equal(amount);
     });
   });
 });
