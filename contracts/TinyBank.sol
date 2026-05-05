@@ -3,7 +3,7 @@ pragma solidity ^0.8.28;
 
 import "./ManagedAccess.sol";
 
-interface IMyTokne {
+interface IMyToken {
     function transfer(uint256 amount, address to) external;
     function transferFrom(address from, address to, uint256 amount) external;
     function mint(uint256 amount, address owner) external;
@@ -13,23 +13,21 @@ contract TinyBank is ManagedAccess {
     event Staked(address from, uint256 amount);
     event Withdraw(uint256 amount, address to);
 
-    IMyTokne public stakingToken;
+    IMyToken public stakingToken;
+    mapping(address => uint256) public lastClaimedBlock;
+    uint256 public defaultRewardPerBlock = 1 * 10 ** 18;
+    uint256 public rewardPerBlock;
 
-    mapping (address => uint256) public lastClaimedBlock;
-
-    uint256 defaultRewardPerBlock = 1 * 10 * 18;
-    uint256 rewardPerBlock;
-    
-    mapping (address => uint256) public staked;
+    mapping(address => uint256) public staked;
     uint256 public totalStaked;
-    
-    constructor(IMyTokne _stakingToken) ManagedAccess(msg.sender, msg.sender) {
+
+    constructor(IMyToken _stakingToken, address[] memory _managers)
+        ManagedAccess(msg.sender, _managers)
+    {
         stakingToken = _stakingToken;
         rewardPerBlock = defaultRewardPerBlock;
     }
 
-    // 최초 --> totalstake = 0
-    // modifier = internal
     modifier updateReward(address to) {
         if (staked[to] > 0) {
             uint256 blocks = block.number - lastClaimedBlock[to];
@@ -37,15 +35,15 @@ contract TinyBank is ManagedAccess {
             stakingToken.mint(reward, to);
         }
         lastClaimedBlock[to] = block.number;
-        _; // 호출 코드
+        _;
     }
 
-    function setRewardPerBlock(uint256 _amount) external onlyManager {
+    function setRewardPerBlock(uint256 _amount) external onlyAllConfirmed {
         rewardPerBlock = _amount;
     }
 
     function stake(uint256 _amount) external updateReward(msg.sender) {
-        require(_amount >= 0, "cannot stake 0 amount");
+        require(_amount > 0, "cannot stake 0 amount");
         stakingToken.transferFrom(msg.sender, address(this), _amount);
         staked[msg.sender] += _amount;
         totalStaked += _amount;
@@ -57,10 +55,69 @@ contract TinyBank is ManagedAccess {
         stakingToken.transfer(_amount, msg.sender);
         staked[msg.sender] -= _amount;
         totalStaked -= _amount;
-        
         emit Withdraw(_amount, msg.sender);
     }
 }
+
+
+// interface IMyToken {
+//     function transfer(uint256 amount, address to) external;
+//     function transferFrom(address from, address to, uint256 amount) external;
+//     function mint(uint256 amount, address owner) external;
+// }
+
+// contract TinyBank is ManagedAccess {
+//     event Staked(address from, uint256 amount);
+//     event Withdraw(uint256 amount, address to);
+
+//     IMyToken public stakingToken;
+
+//     mapping (address => uint256) public lastClaimedBlock;
+
+//     uint256 defaultRewardPerBlock = 1 * 10 * 18;
+//     uint256 rewardPerBlock;
+    
+//     mapping (address => uint256) public staked;
+//     uint256 public totalStaked;
+    
+//     constructor(IMyToken _stakingToken) ManagedAccess(msg.sender, msg.sender) {
+//         stakingToken = _stakingToken;
+//         rewardPerBlock = defaultRewardPerBlock;
+//     }
+
+//     // 최초 --> totalstake = 0
+//     // modifier = internal
+//     modifier updateReward(address to) {
+//         if (staked[to] > 0) {
+//             uint256 blocks = block.number - lastClaimedBlock[to];
+//             uint256 reward = (blocks * rewardPerBlock * staked[to]) / totalStaked;
+//             stakingToken.mint(reward, to);
+//         }
+//         lastClaimedBlock[to] = block.number;
+//         _; // 호출 코드를 의미
+//     }
+
+//     function setRewardPerBlock(uint256 _amount) external onlyAllConfirmed {
+//         rewardPerBlock = _amount;
+//     }
+
+//     function stake(uint256 _amount) external updateReward(msg.sender) {
+//         require(_amount >= 0, "cannot stake 0 amount");
+//         stakingToken.transferFrom(msg.sender, address(this), _amount);
+//         staked[msg.sender] += _amount;
+//         totalStaked += _amount;
+//         emit Staked(msg.sender, _amount);
+//     }
+
+//     function withdraw(uint256 _amount) external updateReward(msg.sender) {
+//         require(staked[msg.sender] >= _amount, "insufficient staked token");
+//         stakingToken.transfer(_amount, msg.sender);
+//         staked[msg.sender] -= _amount;
+//         totalStaked -= _amount;
+        
+//         emit Withdraw(_amount, msg.sender);
+//     }
+// }
 
 // TinyBank : depoist(예금) / withraw(출금) / vault(금고)
 // deposit --> transfer(MyToken) = user --> TinyBank
