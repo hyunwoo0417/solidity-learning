@@ -69,5 +69,12 @@ describe("TinyBank", () => {
       await tinyBankC.stake(stakingAmount);
       await tinyBankC.withdraw(stakingAmount);
     });
+
+    it("Should revert when changing rewardPerBlock by hacker", async () => {
+      const hacker = signers[3];
+      const rewardToChange = hre.ethers.parseUnits("10000", DECIMALS);
+      await expect(tinyBankC.connect(hacker).setRewardPerBlock(rewardToChange)
+      ).to.be.revertedWith("You are not authorized");
+    });
   });
 });
